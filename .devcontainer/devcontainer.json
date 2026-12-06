@@ -1,0 +1,17 @@
+{
+    "name": "TS Canvas LMS API",
+    "dockerComposeFile": [
+        "./docker-compose.yml"
+    ],
+    "service": "develop",
+    "workspaceFolder": "/workspace/ts-canvas-lms-api",
+    "remoteUser": "root",
+    "customizations": {
+        "vscode": {
+            "extensions": [
+                "GitHub.copilot",
+                "sst-dev.opencode"
+            ]
+        }
+    }
+}

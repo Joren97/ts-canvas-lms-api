@@ -1,0 +1,11 @@
+services:
+  develop:
+    container_name: ts-canvas-lms-api-dev
+    build:
+      context: .
+      dockerfile: ./Dockerfile
+    user: root
+    volumes:
+      - ..:/workspace/ts-canvas-lms-api:cached
+      - /home/joren/.local/share/opencode:/root/.local/share/opencode:rw
+    command: sleep infinity

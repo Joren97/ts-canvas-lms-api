@@ -1,0 +1,2 @@
+# Conventions
+Use strict TypeScript, ESM and explicit .js import extensions. Preserve Canvas snake_case fields. Distinguish nullable and optional fields; consider large IDs. Verify request encoding, pagination, permissions and response shapes per endpoint. Use JSDoc with official source links. Add mocked tests for request paths, methods, bodies and errors. Do not mark an endpoint verified without evidence.
