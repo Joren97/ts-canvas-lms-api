@@ -2,7 +2,8 @@
 resources:
   courses:
     endpoints:
-      - { name: list, method: GET, path: /api/v1/courses, status: planned }
+      - { name: list, method: GET, path: /api/v1/courses, status: implemented }
+      - { name: get, method: GET, path: /api/v1/courses/:id, status: implemented }
   assignments:
     endpoints:
       - { name: list, method: GET, path: /api/v1/courses/:course_id/assignments, status: planned }

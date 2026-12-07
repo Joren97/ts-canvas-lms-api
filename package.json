@@ -16,6 +16,7 @@
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:integration": "RUN_CANVAS_INTEGRATION=true vitest run tests/integration",
     "lint": "eslint src tests"
   },
   "devDependencies": {
