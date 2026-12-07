@@ -1,11 +1,17 @@
 import { HttpClient } from './http-client.js';
 import type { CanvasClientOptions } from '../types/index.js';
 import { Courses } from '../resources/courses/index.js';
+import { NewQuizzes } from '../resources/new-quizzes/index.js';
+import { Files } from '../resources/files/index.js';
 export class CanvasClient {
   readonly http: HttpClient;
   readonly courses: Courses;
+  readonly newQuizzes: NewQuizzes;
+  readonly files: Files;
   constructor(options: CanvasClientOptions) {
     this.http = new HttpClient(options);
     this.courses = new Courses(this.http);
+    this.newQuizzes = new NewQuizzes(this.http);
+    this.files = new Files(this.http);
   }
 }

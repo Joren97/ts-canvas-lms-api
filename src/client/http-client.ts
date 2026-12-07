@@ -60,9 +60,7 @@ export class HttpClient {
       body = JSON.stringify(body);
       if (!headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
     }
-    const delay = this.nextRequestAt - Date.now();
-    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
-    this.nextRequestAt = Date.now() + this.minimumInterval;
+    await this.waitForRequestSlot();
     let response: Response;
     try {
       response = await this.fetcher(url, { ...init, body: body as BodyInit | null | undefined, headers, redirect: 'error' });
@@ -75,9 +73,49 @@ export class HttpClient {
     return response;
   }
 
+  /** Upload file bytes to Canvas's signed destination without forwarding the Canvas bearer token. */
+  async uploadToSignedUrl(
+    uploadUrl: string,
+    uploadParams: Readonly<Record<string, string>>,
+    file: Blob,
+    filename: string,
+  ): Promise<Response> {
+    const target = new URL(uploadUrl);
+    if (target.protocol !== 'https:' || target.username || target.password || target.hash) {
+      throw new Error('Canvas returned an invalid signed file upload URL');
+    }
+
+    const form = new FormData();
+    for (const [key, value] of Object.entries(uploadParams)) form.append(key, value);
+    form.append('file', file, filename);
+
+    await this.waitForRequestSlot();
+    let response: Response;
+    try {
+      response = await this.fetcher(target, { method: 'POST', body: form, redirect: 'manual' });
+    } catch {
+      throw new Error('Canvas file upload to the signed destination failed');
+    }
+
+    const location = response.headers.get('Location');
+    if (!(response.status === 201 || (response.status >= 300 && response.status < 400)) || !location) {
+      throw new CanvasError(response.status, response.statusText, response.headers.get('X-Request-Id') ?? undefined, retryDelay(response));
+    }
+
+    // The returned location is expected to point back to this Canvas origin. request() checks
+    // the configured origin/base-path boundary before attaching credentials.
+    return await this.request(new URL(location, target), { method: 'GET' });
+  }
+
   async get<T>(path: string, query?: QueryParams): Promise<T> {
     const response = await this.request(path, { method: 'GET', query });
     return await response.json() as T;
+  }
+
+  private async waitForRequestSlot(): Promise<void> {
+    const delay = this.nextRequestAt - Date.now();
+    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    this.nextRequestAt = Date.now() + this.minimumInterval;
   }
 
   async *paginate<T>(path: string, query?: QueryParams): AsyncGenerator<T, void, undefined> {

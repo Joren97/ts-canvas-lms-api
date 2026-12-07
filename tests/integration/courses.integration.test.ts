@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CanvasClient } from '../../src/index.js';
-import { getCanvasCredentials, integrationEnabled } from './setup.js';
+import { createIntegrationClient, integrationEnabled } from './setup.js';
 
 const integration = integrationEnabled ? describe : describe.skip;
 
@@ -11,7 +10,7 @@ integration('Canvas Courses API (live)', () => {
       throw new Error('Set COURSE_ID in .env to run the courses.get integration test.');
     }
 
-    const canvas = new CanvasClient(getCanvasCredentials());
+    const canvas = createIntegrationClient();
     const course = await canvas.courses.get(courseId);
 
     expect(String(course.id)).toBe(courseId);
@@ -19,7 +18,7 @@ integration('Canvas Courses API (live)', () => {
   }, 60_000);
 
   it('lists courses visible to the authenticated user', async () => {
-    const canvas = new CanvasClient(getCanvasCredentials());
+    const canvas = createIntegrationClient();
     const courses = [];
 
     for await (const course of canvas.courses.list({ per_page: 50 })) {

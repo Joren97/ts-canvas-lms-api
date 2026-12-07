@@ -6,6 +6,131 @@ export interface CanvasClientOptions {
   maxRequestsPerSecond?: number;
 }
 
+/** File details returned after Canvas completes an upload. */
+export interface CanvasFile {
+  id: number;
+  display_name: string;
+  filename?: string;
+  url: string;
+  size: number;
+  'content-type'?: string;
+  content_type?: string;
+  [field: string]: unknown;
+}
+
+/** Parameters for uploading a file into a course's default folder. */
+export interface CourseFileUploadOptions {
+  name: string;
+  content_type: string;
+}
+
+export type NewQuizGradingType = 'pass_fail' | 'percent' | 'letter_grade' | 'gpa_scale' | 'points';
+export type QuizCalculatorType = 'none' | 'basic' | 'scientific';
+export type QuizScoreToKeep = 'average' | 'first' | 'highest' | 'latest';
+export type QuizResponseQualifier = 'always' | 'once_per_attempt' | 'after_last_attempt' | 'once_after_last_attempt';
+
+export interface NewQuizResultViewSettings {
+  result_view_restricted?: boolean;
+  display_points_awarded?: boolean;
+  display_points_possible?: boolean;
+  display_items?: boolean;
+  display_item_response?: boolean;
+  display_item_response_qualifier?: QuizResponseQualifier;
+  show_item_responses_at?: string;
+  hide_item_responses_at?: string;
+  display_item_response_correctness?: boolean;
+  display_item_response_correctness_qualifier?: 'always' | 'after_last_attempt';
+  show_item_response_correctness_at?: string;
+  hide_item_response_correctness_at?: string;
+  display_item_correct_answer?: boolean;
+  display_item_feedback?: boolean;
+}
+
+export interface NewQuizMultipleAttempts {
+  multiple_attempts_enabled?: boolean;
+  attempt_limit?: boolean;
+  max_attempts?: number | null;
+  score_to_keep?: QuizScoreToKeep;
+  cooling_period?: boolean;
+  cooling_period_seconds?: number | null;
+}
+
+export interface NewQuizSettings {
+  calculator_type?: QuizCalculatorType | null;
+  filter_ip_address?: boolean;
+  filters?: { ips: readonly (readonly [string, string])[] | null };
+  multiple_attempts?: NewQuizMultipleAttempts;
+  one_at_a_time_type?: 'none' | 'question';
+  allow_backtracking?: boolean;
+  result_view_settings?: NewQuizResultViewSettings;
+  shuffle_answers?: boolean;
+  shuffle_questions?: boolean;
+  require_student_access_code?: boolean;
+  student_access_code?: string | null;
+  has_time_limit?: boolean;
+  session_time_limit_in_seconds?: number | null;
+}
+
+/** Creation fields documented by the Canvas New Quizzes API. */
+export interface NewQuizCreate {
+  title: string;
+  assignment_group_id?: number;
+  points_possible?: number;
+  due_at?: string;
+  lock_at?: string;
+  unlock_at?: string;
+  grading_type?: NewQuizGradingType;
+  instructions?: string;
+  quiz_settings?: NewQuizSettings;
+}
+
+/** New Quiz response returned by Canvas. */
+export interface NewQuiz {
+  id: string | number;
+  title: string;
+  instructions?: string | null;
+  assignment_group_id?: string | number | null;
+  points_possible?: number;
+  due_at?: string | null;
+  lock_at?: string | null;
+  unlock_at?: string | null;
+  published?: boolean;
+  grading_type?: NewQuizGradingType;
+  quiz_settings?: NewQuizSettings | null;
+}
+
+/** Create attributes for a New Quiz QuestionItem. Only Item entry types can be created. */
+export interface NewQuizItemCreate {
+  position?: number;
+  points_possible?: number;
+  entry_type: 'Item';
+  entry: {
+    title?: string;
+    item_body: string;
+    calculator_type?: 'none' | 'basic' | 'scientific';
+    feedback?: { neutral?: string; correct?: string; incorrect?: string };
+    interaction_type_slug: 'multi-answer' | 'matching' | 'categorization' | 'file-upload' | 'formula' | 'ordering' | 'rich-fill-blank' | 'hot-spot' | 'choice' | 'numeric' | 'true-false' | 'essay';
+    interaction_data: Record<string, unknown>;
+    properties?: Record<string, unknown>;
+    scoring_data: Record<string, unknown>;
+    answer_feedback?: Record<string, string>;
+    scoring_algorithm: string;
+  };
+}
+
+/** Quiz item returned by the New Quiz Items API. */
+export interface NewQuizItem {
+  id: string | number;
+  position?: number;
+  points_possible?: number;
+  entry_type: 'Item' | 'Stimulus' | 'BankEntry' | 'Bank';
+  entry_editable?: boolean;
+  stimulus_quiz_entry_id?: string | null;
+  status?: 'mutable' | 'immutable';
+  properties?: unknown;
+  entry?: unknown;
+}
+
 export type QueryValue = string | number | boolean | null | undefined | readonly (string | number | boolean)[];
 export type QueryParams = Readonly<Record<string, QueryValue>>;
 

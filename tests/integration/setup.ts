@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { CanvasClient } from '../../src/index.js';
 
 /** Load the project-local .env without overwriting values supplied by the shell. */
 export function loadLocalEnv(): void {
@@ -35,4 +36,39 @@ export function getCanvasCredentials(): { baseUrl: string; accessToken: string }
     throw new Error('Set CANVAS_BASE_URL and CANVAS_ACCESS_TOKEN in .env to run integration tests.');
   }
   return { baseUrl, accessToken };
+}
+
+/** Create an integration client, optionally logging sanitized request outcomes. */
+export function createIntegrationClient(): CanvasClient {
+  const credentials = getCanvasCredentials();
+  const fetcher = globalThis.fetch;
+  const loggingEnabled = process.env.CANVAS_TEST_LOGGING === 'true';
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const requestUrl = input instanceof Request ? input.url : String(input);
+    const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase();
+    const path = new URL(requestUrl).pathname;
+    const startedAt = Date.now();
+
+    if (loggingEnabled) console.info(`[canvas-integration] START ${method} ${path}`);
+    try {
+      const response = await fetcher(input, init);
+      if (loggingEnabled) {
+        const duration = Date.now() - startedAt;
+        const requestId = response.headers.get('X-Request-Id');
+        const details = `status=${response.status} duration_ms=${duration}${requestId ? ` request_id=${requestId}` : ''}`;
+        if (response.ok) console.info(`[canvas-integration] OK ${method} ${path} ${details}`);
+        else console.error(`[canvas-integration] FAIL ${method} ${path} ${details}`);
+      }
+      return response;
+    } catch (error) {
+      if (loggingEnabled) {
+        const duration = Date.now() - startedAt;
+        const errorType = error instanceof Error ? error.name : 'UnknownError';
+        console.error(`[canvas-integration] FAIL ${method} ${path} duration_ms=${duration} error=${errorType}`);
+      }
+      throw error;
+    }
+  };
+
+  return new CanvasClient({ ...credentials, fetch });
 }
