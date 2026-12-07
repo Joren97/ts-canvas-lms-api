@@ -16,16 +16,15 @@ describe('files.uploadToCourse', () => {
       }))
       .mockResolvedValueOnce(new Response(JSON.stringify({
         id: 123, display_name: 'image.svg', url: 'https://canvas.example.edu/files/123/download', size: 18,
-      })))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ public_url: 'https://cdn.example.net/image.svg?signature=preview' })));
+      })));
     const canvas = new CanvasClient({ ...options, fetch });
     const image = new Blob(['<svg></svg>'], { type: 'image/svg+xml' });
 
     const uploaded = await canvas.files.uploadToCourse(42, image, { name: 'image.svg', content_type: 'image/svg+xml' });
-    const previewUrl = await canvas.files.getInlinePreviewUrl(uploaded.id);
+    const previewUrl = canvas.files.getInlinePreviewUrl(42, uploaded.id);
 
     expect(uploaded).toMatchObject({ id: 123, display_name: 'image.svg' });
-    expect(previewUrl).toBe('https://cdn.example.net/image.svg?signature=preview');
+    expect(previewUrl).toBe('/courses/42/files/123/preview');
 
     const [initInput, initRequest] = fetch.mock.calls[0] ?? [];
     expect(new URL(String(initInput)).pathname).toBe('/api/v1/courses/42/files');
@@ -44,7 +43,13 @@ describe('files.uploadToCourse', () => {
     expect(new URL(String(finishInput)).pathname).toBe('/api/v1/files/123/create_success');
     expect(finishRequest?.method).toBe('GET');
     expect(new Headers(finishRequest?.headers).get('Authorization')).toBe('Bearer secret-token');
-    expect(new URL(String(fetch.mock.calls[3]?.[0])).pathname).toBe('/api/v1/files/123/public_url');
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('encodes course and file IDs in the inline preview route', () => {
+    const canvas = new CanvasClient(options);
+    expect(canvas.files.getInlinePreviewUrl('course/42', 'file/123'))
+      .toBe('/courses/course%2F42/files/file%2F123/preview');
   });
 
   it('does not send credentials to an untrusted upload completion location', async () => {

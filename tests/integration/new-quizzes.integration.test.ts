@@ -55,7 +55,7 @@ integration('Canvas New Quizzes API (live)', () => {
       name: imageName,
       content_type: 'image/svg+xml',
     });
-    const previewUrl = await canvas.files.getInlinePreviewUrl(uploadedImage.id);
+    const previewUrl = canvas.files.getInlinePreviewUrl(courseId, uploadedImage.id);
     const imageMarkup = `<p><img src="${htmlAttribute(previewUrl)}" alt="Integration test image" /></p>`;
     const uniqueLabel = new Date().toISOString();
     const blankId = randomUUID();

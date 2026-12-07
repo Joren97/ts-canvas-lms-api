@@ -31,13 +31,9 @@ export class Files {
   }
 
   /**
-   * Get the URL intended for embedding a Canvas file as inline content.
-   * @see https://developerdocs.instructure.com/services/canvas/resources/files#method.files.public_url
+   * Return the Canvas course file preview route used by the Rich Content Editor for inline images.
    */
-  async getInlinePreviewUrl(fileId: string | number): Promise<string> {
-    const result = await this.http.get<{ public_url: string }>(
-      `/api/v1/files/${encodeURIComponent(String(fileId))}/public_url`,
-    );
-    return result.public_url;
+  getInlinePreviewUrl(courseId: string | number, fileId: string | number): string {
+    return `/courses/${encodeURIComponent(String(courseId))}/files/${encodeURIComponent(String(fileId))}/preview`;
   }
 }
