@@ -24,6 +24,249 @@ export interface CourseFileUploadOptions {
   content_type: string;
 }
 
+export type ModuleRequirementType = 'all' | 'one';
+export type CourseModuleWorkflowState = 'active' | 'deleted';
+export type CourseModuleState = 'locked' | 'unlocked' | 'started' | 'completed';
+
+/** Documented fields accepted when creating a course module. */
+export interface CourseModuleCreate {
+  name: string;
+  unlock_at?: string | null;
+  position?: number;
+  require_sequential_progress?: boolean;
+  requirement_type?: ModuleRequirementType;
+  prerequisite_module_ids?: readonly (string | number)[];
+  publish_final_grade?: boolean;
+}
+
+/** A module returned by Canvas. Fields vary with permissions and requested includes. */
+export interface CourseModule {
+  id: number;
+  workflow_state?: CourseModuleWorkflowState;
+  position?: number;
+  name: string;
+  unlock_at?: string | null;
+  require_sequential_progress?: boolean;
+  requirement_type?: ModuleRequirementType;
+  prerequisite_module_ids?: number[];
+  items_count?: number;
+  items_url?: string;
+  items?: unknown[] | null;
+  state?: CourseModuleState;
+  completed_at?: string | null;
+  publish_final_grade?: boolean | null;
+  published?: boolean;
+}
+
+export type ModuleItemType = 'File' | 'Page' | 'Discussion' | 'Assignment' | 'Quiz' | 'SubHeader' | 'ExternalUrl' | 'ExternalTool';
+export type ModuleItemCompletionType = 'must_view' | 'must_contribute' | 'must_submit' | 'min_score' | 'must_mark_done';
+
+export type ModuleItemCompletionRequirement =
+  | { type: 'min_score'; min_score: number }
+  | { type: Exclude<ModuleItemCompletionType, 'min_score'>; min_score?: never };
+
+interface ModuleItemCreateFields {
+  title?: string;
+  position?: number;
+  indent?: number;
+  completion_requirement?: ModuleItemCompletionRequirement;
+  new_tab?: boolean;
+  iframe?: { width?: number; height?: number };
+}
+
+/** Documented fields accepted when adding content to a module. */
+export type CourseModuleItemCreate = ModuleItemCreateFields & (
+  | { type: 'File' | 'Discussion' | 'Assignment' | 'Quiz'; content_id: string | number }
+  | { type: 'Page'; page_url: string; content_id?: never }
+  | { type: 'SubHeader'; content_id?: never }
+  | { type: 'ExternalUrl'; external_url: string; content_id?: never }
+  | { type: 'ExternalTool'; content_id: string | number; external_url: string }
+);
+
+/** A module item returned by the Canvas Modules API. */
+export interface CourseModuleItem {
+  id: number;
+  module_id: number;
+  position: number;
+  title: string;
+  indent: number;
+  type: ModuleItemType;
+  content_id?: number;
+  html_url: string;
+  url?: string;
+  page_url?: string;
+  external_url?: string;
+  new_tab?: boolean;
+  completion_requirement?: ({ type: 'min_score'; min_score: number } | {
+    type: Exclude<ModuleItemCompletionType, 'min_score'>;
+    min_score?: never;
+  }) & { completed?: boolean };
+  content_details?: unknown;
+  published?: boolean;
+}
+
+export type RubricAssociationType = 'Assignment' | 'Course' | 'Account';
+export type RubricAssociationPurpose = 'grading' | 'bookmark';
+
+/** A rating available for a rubric criterion. */
+export interface RubricRating {
+  id?: string | number;
+  criterion_id?: string | number;
+  description?: string | null;
+  long_description?: string | null;
+  points: number;
+}
+
+/** A criterion submitted with a rubric. Additional Canvas criterion fields are preserved. */
+export interface RubricCriterionCreate {
+  id?: string | number;
+  description?: string | null;
+  long_description?: string | null;
+  points: number;
+  criterion_use_range?: boolean;
+  ratings?: readonly RubricRating[];
+  [field: string]: unknown;
+}
+
+/** Fields accepted by the course rubric creation endpoint. */
+export interface CourseRubricCreate {
+  id?: number;
+  rubric_association_id?: number;
+  rubric?: {
+    title?: string;
+    free_form_criterion_comments?: boolean;
+    criteria?: Readonly<Record<string, RubricCriterionCreate>>;
+  };
+  rubric_association?: {
+    association_id?: number;
+    association_type?: RubricAssociationType;
+    use_for_grading?: boolean;
+    hide_score_total?: boolean;
+    purpose?: RubricAssociationPurpose;
+  };
+}
+
+/** A rubric returned by Canvas. */
+export interface Rubric {
+  id: number;
+  title: string;
+  context_id?: number;
+  context_type?: string;
+  points_possible?: number;
+  reusable?: boolean;
+  read_only?: boolean;
+  free_form_criterion_comments?: boolean;
+  hide_score_total?: boolean;
+  data?: unknown[] | null;
+  assessments?: unknown[] | null;
+  associations?: unknown[] | null;
+}
+
+/** The rubric and association wrapper returned by course rubric creation. */
+export interface CreatedCourseRubric {
+  rubric: Rubric;
+  rubric_association: {
+    id: number;
+    rubric_id?: number;
+    association_id?: number;
+    association_type?: RubricAssociationType;
+    use_for_grading?: boolean;
+    summary_data?: string;
+    purpose?: RubricAssociationPurpose;
+    hide_score_total?: boolean;
+    hide_points?: boolean;
+    hide_outcome_results?: boolean;
+  };
+}
+
+export type AssignmentSubmissionType =
+  | 'online_quiz'
+  | 'none'
+  | 'on_paper'
+  | 'discussion_topic'
+  | 'external_tool'
+  | 'online_upload'
+  | 'online_text_entry'
+  | 'online_url'
+  | 'media_recording'
+  | 'student_annotation';
+export type AssignmentGradingType = 'pass_fail' | 'percent' | 'letter_grade' | 'gpa_scale' | 'points' | 'not_graded';
+
+export interface AssignmentPeerReviewCreate {
+  points_possible?: number;
+  grading_type?: Exclude<AssignmentGradingType, 'not_graded'>;
+  due_at?: string | null;
+  lock_at?: string | null;
+  unlock_at?: string | null;
+  peer_review_overrides?: readonly Record<string, unknown>[];
+}
+
+/** Documented fields accepted when creating a course assignment. */
+export interface CourseAssignmentCreate {
+  name: string;
+  position?: number;
+  submission_types?: readonly AssignmentSubmissionType[];
+  allowed_extensions?: readonly string[];
+  turnitin_enabled?: boolean;
+  vericite_enabled?: boolean;
+  turnitin_settings?: string;
+  integration_data?: string;
+  integration_id?: string;
+  peer_reviews?: boolean;
+  automatic_peer_reviews?: boolean;
+  notify_of_update?: boolean;
+  group_category_id?: number;
+  grade_group_students_individually?: boolean;
+  external_tool_tag_attributes?: string;
+  points_possible?: number;
+  grading_type?: AssignmentGradingType;
+  due_at?: string | null;
+  lock_at?: string | null;
+  unlock_at?: string | null;
+  description?: string;
+  assignment_group_id?: number;
+  assignment_overrides?: readonly Record<string, unknown>[];
+  only_visible_to_overrides?: boolean;
+  published?: boolean;
+  grading_standard_id?: number;
+  omit_from_final_grade?: boolean;
+  hide_in_gradebook?: boolean;
+  quiz_lti?: boolean;
+  moderated_grading?: boolean;
+  grader_count?: number;
+  final_grader_id?: number;
+  grader_comments_visible_to_graders?: boolean;
+  graders_anonymous_to_graders?: boolean;
+  graders_names_visible_to_final_grader?: boolean;
+  anonymous_grading?: boolean;
+  allowed_attempts?: number;
+  annotatable_attachment_id?: number;
+  asset_processors?: readonly unknown[];
+  peer_review?: AssignmentPeerReviewCreate;
+}
+
+/** Assignment returned by Canvas. Fields may be omitted according to permissions and assignment settings. */
+export interface Assignment {
+  id: number;
+  name: string;
+  description?: string | null;
+  created_at?: string;
+  updated_at?: string;
+  due_at?: string | null;
+  lock_at?: string | null;
+  unlock_at?: string | null;
+  course_id?: number;
+  html_url?: string;
+  assignment_group_id?: number;
+  points_possible?: number | null;
+  submission_types?: AssignmentSubmissionType[];
+  grading_type?: AssignmentGradingType;
+  published?: boolean;
+  workflow_state?: string;
+  allowed_attempts?: number;
+  [field: string]: unknown;
+}
+
 export type NewQuizGradingType = 'pass_fail' | 'percent' | 'letter_grade' | 'gpa_scale' | 'points';
 export type QuizCalculatorType = 'none' | 'basic' | 'scientific';
 export type QuizScoreToKeep = 'average' | 'first' | 'highest' | 'latest';
